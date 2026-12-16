@@ -599,7 +599,7 @@
 
       // Vinyl Player
       if (CFG.soundtrack && CFG.soundtrack.audioFile) {
-        document.getElementById("soundtrack-sec").classList.remove("hidden");
+        const soundtrackSection = document.getElementById("soundtrack-sec");
         const vCard = document.getElementById("vinyl-card");
         const vAudio = document.getElementById("vinyl-audio");
         const vBtn = document.getElementById("vinyl-btn");
@@ -607,28 +607,64 @@
         const vFill = document.getElementById("vinyl-fill");
         const vTime = document.getElementById("vinyl-time");
 
+        soundtrackSection.classList.remove("hidden");
         document.getElementById("vinyl-title").textContent = CFG.soundtrack.title || "Our Song";
         document.getElementById("vinyl-artist").textContent = CFG.soundtrack.artist || "";
         document.getElementById("vinyl-cover").src = CFG.soundtrack.coverPhoto || CFG.coverPhoto || "";
-        vAudio.src = CFG.soundtrack.audioFile;
 
-        const fmt = s => !isFinite(s) ? "0:00" : `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
-        vBtn.addEventListener("click", () => {
-          if (vAudio.paused) vAudio.play().catch(() => {});
-          else vAudio.pause();
+        // Resolve the relative path correctly on GitHub Pages project sites.
+        vAudio.src = new URL(CFG.soundtrack.audioFile, document.baseURI).href;
+        vAudio.preload = "metadata";
+        vAudio.load();
+
+        const fmt = seconds => {
+          if (!Number.isFinite(seconds)) return "0:00";
+          const mins = Math.floor(seconds / 60);
+          const secs = String(Math.floor(seconds % 60)).padStart(2, "0");
+          return `${mins}:${secs}`;
+        };
+
+        vBtn.addEventListener("click", async () => {
+          if (vAudio.paused) {
+            try {
+              await vAudio.play();
+            } catch (error) {
+              console.error("Vinyl audio playback failed:", error);
+              alert("The song could not be played. Please check the audio file and try again.");
+            }
+          } else {
+            vAudio.pause();
+          }
         });
-        vAudio.addEventListener("play", () => { vBtn.textContent = "❚❚ Pause Vinyl"; vCard.classList.add("spinning"); });
-        vAudio.addEventListener("pause", () => { vBtn.textContent = "▶ Play Vinyl"; vCard.classList.remove("spinning"); });
-        vAudio.addEventListener("loadedmetadata", () => { vTime.textContent = `0:00 / ${fmt(vAudio.duration)}`; });
+
+        vAudio.addEventListener("play", () => {
+          vBtn.textContent = "❚❚ Pause Vinyl";
+          vCard.classList.add("spinning");
+        });
+        vAudio.addEventListener("pause", () => {
+          vBtn.textContent = "▶ Play Vinyl";
+          vCard.classList.remove("spinning");
+        });
+        vAudio.addEventListener("ended", () => {
+          vBtn.textContent = "▶ Play Vinyl";
+          vCard.classList.remove("spinning");
+        });
+        vAudio.addEventListener("loadedmetadata", () => {
+          vTime.textContent = `0:00 / ${fmt(vAudio.duration)}`;
+        });
         vAudio.addEventListener("timeupdate", () => {
           const pct = vAudio.duration ? (vAudio.currentTime / vAudio.duration) * 100 : 0;
-          vFill.style.width = pct + "%";
+          vFill.style.width = `${pct}%`;
           vTime.textContent = `${fmt(vAudio.currentTime)} / ${fmt(vAudio.duration)}`;
         });
-        vBar.addEventListener("click", (e) => {
-          if (!vAudio.duration) return;
-          const r = vBar.getBoundingClientRect();
-          vAudio.currentTime = ((e.clientX - r.left) / r.width) * vAudio.duration;
+        vAudio.addEventListener("error", () => {
+          console.error("Vinyl audio loading error:", vAudio.error, vAudio.currentSrc);
+        });
+        vBar.addEventListener("click", event => {
+          if (!Number.isFinite(vAudio.duration) || vAudio.duration <= 0) return;
+          const rect = vBar.getBoundingClientRect();
+          const position = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+          vAudio.currentTime = position * vAudio.duration;
         });
       }
 
