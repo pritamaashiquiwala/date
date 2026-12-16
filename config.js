@@ -94,7 +94,7 @@ window.EDITION_CONFIG = {
   soundtrack: {
     title: "Our Birthday Track",
     artist: "Dedicated to you",
-    audioFile: "/audio/videoplayback.mp3", // Example: "./audio/song1.mp3"
+    audioFile: "./audio/videoplayback.mp3", // Example: "./audio/song1.mp3"
     coverPhoto: "./images/2.jpg"
   },
 
