@@ -17,3 +17,4 @@ A completely different, warm-ivory & crimson **Magazine / 35mm Cinema** birthday
 2. Put your photos inside **`images/`** (e.g. `1.jpg`, `2.jpg`) and optional song inside **`audio/`** (`song1.mp3`).
 3. Push to a **Private** GitHub repository and deploy via **Cloudflare Pages + Zero Trust Access** so only her email can open it.
 "# date" 
+"# date" 
